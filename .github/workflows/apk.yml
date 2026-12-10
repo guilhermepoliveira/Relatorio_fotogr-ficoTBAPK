@@ -24,13 +24,18 @@ jobs:
           gradle-version: "8.7"
 
       - name: Conferir senha da chave
+        id: chave
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          if [ -z "$KEYSTORE_PASS" ]; then
-            echo "::error::Falta o segredo KEYSTORE_PASS. Cadastre em Settings > Secrets and variables > Actions > New repository secret."
-            exit 1
-          fi
+          if [ -z "$KEYSTORE_PASS" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Teste de compilação (sem a senha cadastrada)
+        if: steps.chave.outputs.ok != 'true'
+        run: |
+          gradle --no-daemon assembleDebug
+          echo "::error::Projeto compilou, mas falta o segredo KEYSTORE_PASS para gerar o APK oficial. Cadastre em Settings > Secrets and variables > Actions > New repository secret e rode de novo."
+          exit 1
 
       - name: Compilar APK assinado
         env:
