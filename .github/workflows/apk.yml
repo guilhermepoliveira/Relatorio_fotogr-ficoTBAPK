@@ -1,0 +1,58 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Conferir senha da chave
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::Falta o segredo KEYSTORE_PASS. Cadastre em Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+
+      - name: Compilar APK assinado
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Renomear APK
+        run: cp app/build/outputs/apk/release/app-release.apk "Relatorio-Fotografico.apk"
+
+      - name: Publicar na página de Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: Versão 1.${{ github.run_number }}
+          make_latest: "true"
+          body: |
+            Baixe o arquivo **Relatorio-Fotografico.apk** abaixo e instale no celular.
+            Link fixo para a versão mais recente:
+            https://github.com/${{ github.repository }}/releases/latest/download/Relatorio-Fotografico.apk
+          files: "Relatorio-Fotografico.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: "Relatorio-Fotografico.apk"

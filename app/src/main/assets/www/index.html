@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Relatório fotográfico de serviços de asfalto: cadastre O.S., endereço, medidas e fotos e exporte em Word ou Excel.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Relatório Foto">
+<title>Relatório Fotográfico</title>
+<meta name="theme-color" content="#1b1d1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a field tool for a paving crew, shown to the client as a medição
+   IDEA the asphalt patch itself: black road band, yellow lane paint, white report paper
+   PICTURE each service card: three photos in a strip exactly as they land in the report
+   COLOUR asphalt #1b1d1f, paper white, lane yellow #f5b800, slate #35536c
+   TYPE Archivo 800 display + Inter
+   LAYOUT phone first: road band with profile + medição summary, list of addresses, sticky action bar */
+:root{--bg:#f4f4f2;--card:#fff;--ink:#16181a;--mute:#5d6368;--line:#dcdcd6;--road:#1b1d1f;--yel:#f5b800;--slate:#35536c;--red:#b3261e;--ok:#1d7a46;--field:#fff}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0f1112);--card:light-dark(#fff,#1a1d1f);--ink:light-dark(#16181a,#eceae6);--mute:light-dark(#5d6368,#a3a8ad);--line:light-dark(#dcdcd6,#30353a);--road:#1b1d1f;--yel:#f5b800;--slate:light-dark(#35536c,#8fb1cc);--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d7a46,#6fd39b);--field:light-dark(#fff,#131618)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.g{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.road{background:var(--road);color:#f3f1ec;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:22px;position:relative}
+.road::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(90deg,var(--yel) 0 42px,transparent 42px 70px)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.brand{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;color:#cfccc4;display:flex;align-items:center;gap:8px}
+.st{font:600 12px Inter,sans-serif;color:#9fd8b3;display:inline-flex;align-items:center;gap:5px}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.bad{color:#ff9b8f}
+.prof{background:var(--yel);color:#1b1d1f;min-height:40px;font-size:14px;display:flex;align-items:center;gap:6px;padding:0 12px}
+.prof small{font-weight:500;opacity:.75}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end}
+.hero h1{font-size:clamp(32px,8vw,48px);font-weight:800;display:flex;align-items:center;gap:6px}
+.medsel{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.medsel select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.medsel .car{font-size:20px;color:var(--yel);margin-left:4px}
+.hero .sub{color:#d9d6cf;margin-top:6px;font-size:15px}
+.hbtn{display:flex;gap:8px;flex-wrap:wrap}
+.hero .edit{background:transparent;color:var(--yel);border:1.5px solid #4a4f53;font-size:14px;min-height:40px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#3a3f43;border-radius:12px;overflow:hidden;margin-top:18px}
+.stats div{background:#232628;padding:10px 12px}
+.stats b{display:block;font:800 clamp(22px,6vw,30px)/1.1 Archivo,sans-serif;color:#fff;white-space:nowrap}
+.stats span{font-size:13px;color:#b9b6ae}
+.stats .hl b{color:var(--yel)}
+.warn{background:#3a1d1a;color:#ffd9d3;border:1px solid #7a3b33;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:14px}
+.list{padding-block:18px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card .hd{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:14px 14px 8px}
+.card h3{font-size:19px;font-weight:800}
+.meta{color:var(--mute);font-size:14px;margin-top:3px}
+.os{flex:none;background:var(--yel);color:#1b1d1f;font-weight:700;font-size:13px;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.dims{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 14px 12px;font-size:14px}
+.dims span{white-space:nowrap}
+.dims b{font-variant-numeric:tabular-nums}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--line)}
+.strip div{aspect-ratio:4/3;background:light-dark(#ecebe6,#24282b) center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:13px}
+.acts{display:flex;gap:6px;justify-content:flex-end;padding:8px 10px;flex-wrap:wrap}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:40px;font-size:14px}
+.danger{color:var(--red)}
+.danger.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.empty{text-align:center;padding:40px 20px;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:24px;margin-bottom:8px}
+.empty .btns{display:grid;gap:10px;max-width:340px;margin:18px auto 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar .wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
+.pri{background:var(--yel);color:#1b1d1f;font-size:16px;min-height:52px}
+.sec{background:var(--road);color:#fff;min-height:52px}
+:root[data-theme=dark] .sec{background:#2c3033}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sec{background:#2c3033}}
+.ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,12,14,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px;max-height:90vh}}
+.sh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;padding-bottom:10px;border-bottom:1px solid var(--line);z-index:1}
+.sh h2{font-size:22px;font-weight:800}
+.body{padding-top:14px;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+input,select.f{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:8px 12px;width:100%}
+input:focus{border-color:var(--yel)}
+.lab{font-size:14px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+.lab small{color:var(--mute);font-weight:500}
+.area{font-weight:700;color:var(--slate);white-space:nowrap;padding-bottom:12px;font-variant-numeric:tabular-nums}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slot{position:relative;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:10px;background:var(--field) center/cover no-repeat;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:13px;font-weight:600;padding:4px;overflow:hidden}
+.slot.has{border-style:solid;border-color:var(--yel)}
+.slot input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.slot .x{position:absolute;top:4px;right:4px;min-height:30px;width:30px;padding:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;z-index:2}
+.slot .n{position:absolute;left:6px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 6px;font-size:12px}
+.multi{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:10px;min-height:46px;font-weight:600;border:1px solid var(--line);color:var(--ink);font-size:15px}
+.multi input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.full{width:100%}
+.note{font-size:13px;color:var(--mute);margin:0}
+.opt{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);font-weight:500}
+.opt input{width:22px;min-height:22px;height:22px;accent-color:var(--yel)}
+.exp{display:grid;gap:10px}
+.exp button,.plist button{display:flex;align-items:center;gap:14px;text-align:left;min-height:64px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:10px 14px;width:100%}
+.exp button i{font-style:normal;font:800 13px Archivo,sans-serif;color:#fff;border-radius:6px;padding:8px 0;width:52px;text-align:center;flex:none}
+.exp b,.plist b{display:block}.exp span,.plist span{font-size:13px;color:var(--mute);font-weight:500}
+.plist{display:grid;gap:8px}
+.plist button.on{border:2px solid var(--yel)}
+.plist i{font-style:normal;font:800 18px Archivo,sans-serif;background:var(--road);color:var(--yel);border-radius:8px;min-width:64px;padding:8px 6px;text-align:center;flex:none;white-space:nowrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--road);color:#fff;padding:10px 16px;border-radius:10px;z-index:20;font-size:14px;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.busy{opacity:.6;pointer-events:none}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.prog div{height:100%;background:var(--yel);width:0}
+@media(max-width:440px){.hero{grid-template-columns:1fr}}
+.shr{gap:12px}
+.shn{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere;opacity:.8}
+.shb{display:flex;align-items:center;gap:14px;width:100%;min-height:74px;text-align:left;border-radius:14px;padding:12px 16px;border:1.5px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.shb .ic{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;background:rgba(128,128,128,.18)}
+.shb b{display:block;font-size:17px}
+.shb small{display:block;font-size:13px;font-weight:500;line-height:1.35;opacity:.85}
+.shb.go{background:#1fa855;border-color:#1fa855;color:#fff}
+.shb.go .ic{background:rgba(255,255,255,.24)}
+</style>
+</head>
+<body>
+<noscript><p style="padding:20px;font:16px sans-serif">Este aplicativo precisa do JavaScript ativado. Abra o link no Chrome ou no Safari.</p></noscript>
+<header class="road g">
+  <div class="wrap">
+    <div class="topline">
+      <span class="brand">Relatório Fotográfico <span class="st" id="stStore">salvo no aparelho</span></span>
+      <button class="prof" id="btnProf">Centro de custo <b id="pName">—</b> ▾</button>
+    </div>
+    <div id="heroBox">
+      <div class="hero">
+        <div>
+          <h1><span class="medsel"><span id="hTitle">Medição</span><span class="car">▾</span><select id="repSel" aria-label="Trocar de medição"></select></span></h1>
+          <div class="sub" id="hSub"></div>
+        </div>
+        <div class="hbtn"><button class="edit" id="btnEditRep">Dados da medição</button></div>
+      </div>
+      <div class="stats">
+        <div><b id="sEnd">0</b><span>endereços</span></div>
+        <div><b id="sFot">0</b><span>fotos</span></div>
+        <div class="hl"><b id="sArea">0</b><span>m² total</span></div>
+      </div>
+    </div>
+    <div class="warn" id="warnStore" hidden>Atenção: este navegador não está permitindo salvar os dados. Abra o app pelo <b>Chrome</b> (ou Safari no iPhone) e não use aba anônima, senão tudo se perde ao fechar.</div>
+  </div>
+</header>
+
+<main class="g"><div class="wrap list" id="list"></div></main>
+
+<nav class="bar g" id="bar"><div class="wrap">
+  <button class="pri" id="btnAdd">+ Novo endereço</button>
+  <button class="sec" id="btnExp">Exportar</button>
+</div></nav>
+
+<div class="ov" id="ovEntry" hidden><form class="sheet" id="fEntry" autocomplete="off">
+  <div class="sh g"><h2 id="eTitle">Novo endereço</h2><button type="button" class="ghost" data-close>Cancelar</button></div>
+  <div class="body g">
+    <div class="row">
+      <label>Data de execução<input type="date" id="eData" required></label>
+      <label>Nº da O.S.<input id="eOs" inputmode="numeric" required placeholder="163937"></label>
+    </div>
+    <label>Rua<input id="eRua" list="dlRua" required placeholder="R. Cristo Rei" autocapitalize="characters"></label>
+    <div class="row">
+      <label>Número<input id="eNum" placeholder="274"></label>
+      <label>Bairro<input id="eBairro" list="dlBairro" placeholder="Cristo Rei"></label>
+    </div>
+    <div>
+      <div class="lab">Medidas (m)<small>um trecho por linha</small></div>
+      <div id="trechos" style="display:grid;gap:8px;margin-top:6px"></div>
+      <button type="button" class="ghost full" id="addTr" style="margin-top:8px">+ Outro trecho no mesmo endereço</button>
+    </div>
+    <div>
+      <div class="lab">Fotos<small id="fitInfo">ajustadas para 4:3</small></div>
+      <div class="slots" id="slots" style="margin-top:6px"></div>
+      <div class="multi" style="margin-top:8px">Escolher várias da galeria<input type="file" accept="image/*" multiple id="multi"></div>
+      <p class="note" style="margin-top:6px">Toque num quadro para tirar a foto ou escolher da galeria. Ordem no relatório: 1 antes, 2 durante, 3 concluído.</p>
+    </div>
+    <button class="pri full" type="submit" id="eSave">Salvar endereço</button>
+  </div>
+</form></div>
+
+<div class="ov" id="ovRep" hidden><form class="sheet" id="fRep" autocomplete="off">
+  <div class="sh g"><h2 id="rTitle">Dados da medição</h2><button type="button" class="ghost" data-close>Cancelar</button></div>
+  <div class="body g">
+    <label>Medição nº<input id="rMed" inputmode="numeric" required></label>
+    <div class="row">
+      <label>Período: início<input type="date" id="rIni" required></label>
+      <label>Período: fim<input type="date" id="rFim" required></label>
+    </div>
+    <button class="pri full" type="submit">Salvar</button>
+    <div class="row" id="repExtra">
+      <button type="button" class="ghost" id="btnNewRep">+ Nova medição</button>
+      <button type="button" class="ghost danger" id="btnDelRep">Apagar medição</button>
+    </div>
+  </div>
+</form></div>
+
+<div class="ov" id="ovProfs" hidden><div class="sheet">
+  <div class="sh g"><h2>Perfis</h2><button type="button" class="ghost" data-close>Fechar</button></div>
+  <div class="body g">
+    <p class="note">Cada perfil é um centro de custo, com suas próprias medições e fotos.</p>
+    <div class="plist" id="plist"></div>
+    <button class="pri full" id="btnNewProf">+ Novo perfil</button>
+    <button class="ghost full" id="btnEditProf">Editar perfil atual</button>
+  </div>
+</div></div>
+
+<div class="ov" id="ovProf" hidden><form class="sheet" id="fProf" autocomplete="off">
+  <div class="sh g"><h2 id="pfTitle">Novo perfil</h2><button type="button" class="ghost" data-close>Cancelar</button></div>
+  <div class="body g">
+    <div class="row">
+      <label>Centro de custo<input id="pNome" required placeholder="8335"></label>
+      <label>Obra<input id="pObra" placeholder="mesmo do centro de custo"></label>
+    </div>
+    <div class="row">
+      <label>Cliente / contratante<input id="pCli" placeholder="SEMAE"></label>
+      <label>Empresa (cabeçalho)<input id="pEmp" placeholder="opcional"></label>
+    </div>
+    <label>Responsável técnico (assinatura)<input id="pResp" placeholder="opcional"></label>
+    <label>Formato das fotos<select class="f" id="pFit">
+      <option value="cover">Preencher o quadro (recorta as bordas)</option>
+      <option value="contain">Foto inteira (completa com fundo branco)</option>
+    </select></label>
+    <label class="opt"><input type="checkbox" id="pArea" checked> Incluir coluna Área (m²) e total no relatório</label>
+    <button class="pri full" type="submit">Salvar perfil</button>
+    <button type="button" class="ghost danger full" id="btnDelProf">Apagar perfil e todas as medições</button>
+  </div>
+</form></div>
+
+<div class="ov" id="ovExp" hidden><div class="sheet">
+  <div class="sh g"><h2>Exportar relatório</h2><button type="button" class="ghost" data-close>Fechar</button></div>
+  <div class="body g">
+    <div class="exp">
+      <button id="xPdf"><i style="background:#c62828">PDF</i><div><b>PDF – enviar no WhatsApp ou e-mail</b><span>Abre direto a tela de compartilhar: WhatsApp, WhatsApp Business, e-mail</span></div></button>
+      <button id="xDocx"><i style="background:#2b579a">WORD</i><div><b>Relatório em Word (.docx)</b><span>A4, tabela de dados e tabela de fotos separadas por endereço</span></div></button>
+      <button id="xXlsx"><i style="background:#217346">EXCEL</i><div><b>Relatório em Excel (.xlsx)</b><span>Mesma diagramação com fotos + aba de resumo com totais</span></div></button>
+      <button id="xBak"><i style="background:#5d6368">CÓPIA</i><div><b>Cópia de segurança (.json)</b><span id="lastBak">Guarda todos os perfis, medições e fotos</span></div></button>
+      <div class="multi" style="min-height:52px">Restaurar / importar cópia (.json)<input type="file" accept=".json,application/json" id="xRest"></div>
+      <div class="prog" id="prog" hidden><div></div></div>
+    </div>
+    <p class="note">Tudo fica salvo neste aparelho e só você vê. Para passar para outro celular, faça a cópia e importe lá.</p>
+  </div>
+</div></div>
+
+<div class="ov" id="ovShare" hidden><div class="sheet">
+  <div class="sh g"><h2>Arquivo pronto</h2><button type="button" class="ghost" data-close>Fechar</button></div>
+  <div class="body g shr">
+    <p class="shn" id="shName"></p>
+    <button type="button" class="shb go" id="shGo"><span class="ic">➦</span><span><b>Compartilhar</b><small>WhatsApp, WhatsApp Business, e-mail, Drive…</small></span></button>
+    <button type="button" class="shb go" id="shPdf"><span class="ic">PDF</span><span><b>Enviar em PDF</b><small>O celular não envia Word/Excel direto do navegador. Em PDF vai direto para WhatsApp, WhatsApp Business e e-mail.</small></span></button>
+    <button type="button" class="shb" id="shSave"><span class="ic">↓</span><span><b>Salvar no celular</b><small>Vai para a pasta Downloads.</small></span></button>
+    <p class="shn" id="shTip">Para mandar o Word/Excel: salve no celular e, no WhatsApp, toque em 📎 › Documento e escolha o arquivo. No e-mail, use “Anexar arquivo”.</p>
+  </div>
+</div></div>
+
+<datalist id="dlRua"></datalist><datalist id="dlBairro"></datalist>
+
+<script>
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  let toast2 = function(m) {
+    let t = $(".toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.className = "toast";
+      document.body.append(t);
+    }
+    t.textContent = m;
+    t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.hidden = true, 3400);
+  }, render2 = function() {
+    const has = !!prof;
+    $("#heroBox").hidden = !has;
+    $("#bar").hidden = !has;
+    $("#pName").textContent = prof ? prof.nome : "—";
+    const L = $("#list");
+    if (!has) {
+      L.innerHTML = `<div class="empty"><h2>Bem-vindo</h2><p>Crie um perfil com o número do centro de custo da obra. Depois é só cadastrar os endereços com as fotos e exportar o relatório.</p><div class="btns"><button class="pri" data-go="newprof">Criar primeiro perfil</button><label class="multi">Importar cópia de segurança (.json)<input type="file" accept=".json,application/json" data-go="imp"></label></div></div>`;
+      return;
+    }
+    $("#repSel").innerHTML = myReports().map((r) => `<option value="${esc(r.id)}"${r.id === cur.id ? " selected" : ""}>Medição ${esc(r.medicao)} · ${esc(periodo(r))}</option>`).join("") + '<option value="__new">+ Nova medição</option>';
+    $("#hTitle").textContent = `Medição ${cur.medicao}`;
+    $("#hSub").textContent = `Obra ${prof.obra || prof.nome}${prof.cliente ? " – " + prof.cliente : ""} · ${periodo(cur)}`;
+    $("#sEnd").textContent = entries.length;
+    $("#sFot").textContent = entries.reduce((s, e) => s + e.photos.filter(Boolean).length, 0);
+    $("#sArea").textContent = f2(entries.reduce((s, e) => s + areaE(e), 0));
+    if (!entries.length) {
+      L.innerHTML = `<div class="empty"><h2>Nenhum endereço nesta medição</h2><p>Toque em “+ Novo endereço”, preencha os dados da O.S. e tire as fotos.</p></div>`;
+      return;
+    }
+    L.innerHTML = entries.map((e) => `<article class="card" data-id="${esc(e.id)}">
+    <div class="hd"><div><h3>${esc(e.rua)}${e.numero ? ", " + esc(e.numero) : ""}</h3>
+    <div class="meta">${esc(e.bairro)} · executado em ${dBR(e.data)}</div></div><span class="os">O.S. ${esc(e.os)}</span></div>
+    <div class="dims">${e.trechos.map((t) => `<span>${esc(t.c)} × ${esc(t.l)} = <b>${f2(num(t.c) * num(t.l))} m²</b></span>`).join("")}</div>
+    <div class="strip">${e.photos.map((p, i) => `<div data-ph="${esc(p || "")}">${p ? "" : "sem foto " + (i + 1)}</div>`).join("")}</div>
+    <div class="acts"><button class="ghost danger" data-del>Apagar</button><button class="ghost" data-dup>Duplicar</button><button class="ghost" data-edit>Editar</button></div>
+  </article>`).join("");
+    const io = new IntersectionObserver((es) => es.forEach(async (x) => {
+      if (!x.isIntersecting) return;
+      io.unobserve(x.target);
+      const u = await photoUrl(x.target.dataset.ph);
+      if (u) x.target.style.backgroundImage = `url("${u}")`;
+    }), { rootMargin: "600px" });
+    L.querySelectorAll("[data-ph]").forEach((d) => {
+      if (d.dataset.ph) io.observe(d);
+    });
+    const dl = (k) => [...new Set(entries.map((e) => e[k]).filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join("");
+    $("#dlRua").innerHTML = dl("rua");
+    $("#dlBairro").innerHTML = dl("bairro");
+  }, show2 = function(id) {
+    $(id).hidden = false;
+    document.body.style.overflow = "hidden";
+  }, hide2 = function(id) {
+    $(id).hidden = true;
+    if (![...document.querySelectorAll(".ov")].some((o) => !o.hidden)) document.body.style.overflow = "";
+  }, armBtn2 = function(b, label, orig) {
+    if (b.classList.contains("arm")) return true;
+    b.classList.add("arm");
+    b.textContent = label;
+    setTimeout(() => {
+      b.classList.remove("arm");
+      b.textContent = orig;
+    }, 3500);
+    return false;
+  }, renderProfs2 = function() {
+    $("#plist").innerHTML = profiles.length ? profiles.map((p) => {
+      const n = reports.filter((r) => r.profileId === p.id).length;
+      return `<button data-p="${esc(p.id)}" class="${prof && p.id === prof.id ? "on" : ""}"><i>${esc(p.nome)}</i><div><b>Obra ${esc(p.obra || p.nome)}${p.cliente ? " – " + esc(p.cliente) : ""}</b><span>${n} ${n === 1 ? "medição" : "medições"}</span></div></button>`;
+    }).join("") : '<p class="note">Nenhum perfil ainda.</p>';
+    $("#btnEditProf").hidden = !prof;
+  }, openProf2 = function(p) {
+    profEditing = p;
+    $("#pfTitle").textContent = p ? "Editar perfil" : "Novo perfil";
+    $("#btnDelProf").hidden = !p;
+    $("#pNome").value = (p == null ? void 0 : p.nome) || "";
+    $("#pObra").value = (p == null ? void 0 : p.obra) || "";
+    $("#pCli").value = (p == null ? void 0 : p.cliente) || "";
+    $("#pEmp").value = (p == null ? void 0 : p.empresa) || "";
+    $("#pResp").value = (p == null ? void 0 : p.resp) || "";
+    $("#pFit").value = (p == null ? void 0 : p.fit) || "cover";
+    $("#pArea").checked = p ? p.area !== false : true;
+    show2("#ovProf");
+  }, trRow2 = function(t = { c: "", l: "" }) {
+    const d = document.createElement("div");
+    d.className = "row3";
+    d.innerHTML = `<label>Compr.<input class="tc" inputmode="decimal" placeholder="5,60" value="${esc(t.c)}"></label><label>Larg.<input class="tl" inputmode="decimal" placeholder="4,40" value="${esc(t.l)}"></label><div class="area">0,00 m²</div>`;
+    const up = () => d.querySelector(".area").firstChild.textContent = f2(num(d.querySelector(".tc").value) * num(d.querySelector(".tl").value)) + " m²";
+    d.addEventListener("input", up);
+    up();
+    if ($("#trechos").children.length) {
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "ghost danger";
+      x.textContent = "×";
+      x.style.cssText = "min-height:30px;padding:0 10px;margin-left:6px";
+      x.onclick = () => d.remove();
+      d.querySelector(".area").append(x);
+    }
+    $("#trechos").append(d);
+  }, openEntry2 = function(e) {
+    var _a;
+    editing = e && e.id ? e : null;
+    removed = [];
+    const last = entries[entries.length - 1];
+    $("#eTitle").textContent = editing ? "Editar endereço" : "Novo endereço";
+    $("#eData").value = (e == null ? void 0 : e.data) || (last == null ? void 0 : last.data) || today();
+    $("#eOs").value = (e == null ? void 0 : e.os) || "";
+    $("#eRua").value = (e == null ? void 0 : e.rua) || "";
+    $("#eNum").value = (e == null ? void 0 : e.numero) || "";
+    $("#eBairro").value = (e == null ? void 0 : e.bairro) || "";
+    $("#trechos").innerHTML = "";
+    (((_a = e == null ? void 0 : e.trechos) == null ? void 0 : _a.length) ? e.trechos : [{ c: "", l: "" }]).forEach(trRow2);
+    slots = ((e == null ? void 0 : e.photos) || [null, null, null]).map((p) => p ? { id: p } : null);
+    $("#fitInfo").textContent = prof.fit === "contain" ? "foto inteira, 4:3" : "recortadas em 4:3";
+    drawSlots();
+    show2("#ovEntry");
+    if (!editing) setTimeout(() => $("#eOs").focus(), 50);
+  }, openRep2 = function(mode) {
+    repMode = mode;
+    let r = cur;
+    if (mode === "new") {
+      const [y, m] = cur.fim.split("-").map(Number);
+      r = __spreadValues({ medicao: String((parseInt(cur.medicao) || 0) + 1) }, monthOf(`${m === 12 ? y + 1 : y}-${p2(m === 12 ? 1 : m + 1)}-01`));
+    }
+    $("#rTitle").textContent = mode === "new" ? "Nova medição" : "Dados da medição";
+    $("#repExtra").hidden = mode === "new";
+    $("#rMed").value = r.medicao;
+    $("#rIni").value = r.inicio;
+    $("#rFim").value = r.fim;
+    show2("#ovRep");
+  }, lib2 = function(src, name) {
+    var _a;
+    const file = src.split("/").pop();
+    const CDN = { docx: ["https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js", "https://unpkg.com/docx@8.5.0/build/index.umd.js"], ExcelJS: ["https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js", "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"], jspdf: ["https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"], heic2any: ["https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js", "https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js"] };
+    const list = [src, file].concat(CDN[name] || []);
+    const one = (u) => new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = u;
+      s.onload = () => window[name] ? res(window[name]) : rej(new Error("x"));
+      s.onerror = () => { s.remove(); rej(new Error("x")); };
+      document.head.append(s);
+    });
+    return (_a = libs[name]) != null ? _a : libs[name] = (async () => {
+      if (window[name]) return window[name];
+      for (const u of list) { try { return await one(u); } catch (e) {} }
+      delete libs[name];
+      throw new Error("sem internet");
+    })();
+  }, fail2 = function(m) {
+    const L = $("#list");
+    const d = document.createElement("div");
+    d.className = "warn";
+    d.style.margin = "12px 0";
+    d.textContent = "Erro no app: " + m + ". Tire um print desta tela e envie para o suporte.";
+    L.prepend(d);
+  };
+  var toast = toast2, render = render2, show = show2, hide = hide2, armBtn = armBtn2, renderProfs = renderProfs2, openProf = openProf2, trRow = trRow2, openEntry = openEntry2, openRep = openRep2, lib = lib2, fail = fail2;
+  const $ = (s) => document.querySelector(s);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const num = (v) => {
+    const n = parseFloat(String(v != null ? v : "").replace(/\s/g, "").replace(",", "."));
+    return isFinite(n) ? n : 0;
+  };
+  const f2 = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  const dBR = (iso, y4) => {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y4 ? y : y.slice(2)}`;
+  };
+  const p2 = (n) => String(n).padStart(2, "0");
+  const today = () => {
+    const d = /* @__PURE__ */ new Date();
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  };
+  const monthOf = (iso) => {
+    const [y, m] = iso.split("-").map(Number);
+    return { inicio: `${y}-${p2(m)}-01`, fim: `${y}-${p2(m)}-${p2(new Date(y, m, 0).getDate())}` };
+  };
+  const periodo = (r) => {
+    const [a, b] = [r.inicio, r.fim];
+    if (!a || !b) return "";
+    const [y1, m1, d1] = a.split("-"), [y2, m2, d2] = b.split("-");
+    return y1 === y2 && m1 === m2 ? `${d1} a ${d2} de ${MES[m1 - 1]} ${y1}` : `${dBR(a, 1)} a ${dBR(b, 1)}`;
+  };
+  const areaE = (e) => (e.trechos || []).reduce((s, t) => s + num(t.c) * num(t.l), 0);
+  let toastT;
+  const STORES = ["profiles", "reports", "entries", "photos", "meta"];
+  const mem = Object.fromEntries(STORES.map((s) => [s, /* @__PURE__ */ new Map()]));
+  const idb = new Promise((res) => {
+    let done = false;
+    const fin = (v) => {
+      if (!done) {
+        done = true;
+        res(v);
+      }
+    };
+    setTimeout(() => fin(null), 5e3);
+    try {
+      const r = indexedDB.open("relatorio-fotografico", 2);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        STORES.forEach((s) => {
+          if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: "id" });
+        });
+      };
+      r.onsuccess = () => fin(r.result);
+      r.onerror = () => fin(null);
+      r.onblocked = () => fin(null);
+    } catch (e) {
+      fin(null);
+    }
+  });
+  async function op(store, mode, fn) {
+    const d = await idb;
+    if (!d) {
+      const q = fn(null, mem[store]);
+      return q && !(q instanceof Map) && typeof q === "object" && "result" in q ? q.result : void 0;
+    }
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, mode);
+      const q = fn(t.objectStore(store));
+      t.oncomplete = () => res(q && q.result);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
+  }
+  const put = (st, o) => op(st, "readwrite", (s, m) => s ? s.put(o) : m.set(o.id, o));
+  const del = (st, id) => op(st, "readwrite", (s, m) => s ? s.delete(id) : m.delete(id));
+  const all = (st) => op(st, "readonly", (s, m) => s ? s.getAll() : { result: [...m.values()] });
+  const get = (st, id) => op(st, "readonly", (s, m) => s ? s.get(id) : { result: m.get(id) });
+  let profiles = [], reports = [], entries = [], prof = null, cur = null;
+  const urls = /* @__PURE__ */ new Map();
+  async function photoUrl(id) {
+    if (!id) return null;
+    if (urls.has(id)) return urls.get(id);
+    const p = await get("photos", id);
+    if (!p) return null;
+    const u = URL.createObjectURL(p.blob);
+    urls.set(id, u);
+    return u;
+  }
+  const setMeta = (id, v) => put("meta", { id, v }).catch(() => {
+  });
+  const getMeta = async (id) => {
+    var _a;
+    try {
+      return (_a = await get("meta", id)) == null ? void 0 : _a.v;
+    } catch (e) {
+      return void 0;
+    }
+  };
+  async function checkStore() {
+    var _a, _b, _c;
+    let ok = false;
+    try {
+      const d = await idb;
+      if (d) {
+        const t = Date.now();
+        await put("meta", { id: "probe", v: t });
+        ok = ((_a = await get("meta", "probe")) == null ? void 0 : _a.v) === t;
+      }
+    } catch (e) {
+    }
+    try {
+      (_c = (_b = navigator.storage) == null ? void 0 : _b.persist) == null ? void 0 : _c.call(_b).catch(() => {
+      });
+    } catch (e) {
+    }
+    $("#stStore").textContent = ok ? "salvo no aparelho" : "não está salvando";
+    $("#stStore").classList.toggle("bad", !ok);
+    $("#warnStore").hidden = ok;
+  }
+  async function migrate() {
+    const rs = await all("reports");
+    for (const r of rs) {
+      if (r.profileId) continue;
+      let p = (await all("profiles")).find((x) => x.nome === String(r.obra));
+      if (!p) {
+        p = { id: uid(), nome: String(r.obra || "Sem nome"), obra: r.obra || "", cliente: r.cliente || "", empresa: r.empresa || "", resp: r.resp || "", fit: r.fit || "cover", area: r.area !== false, criado: r.criado || Date.now() };
+        await put("profiles", p);
+      }
+      await put("reports", { id: r.id, profileId: p.id, medicao: r.medicao, inicio: r.inicio, fim: r.fim, criado: r.criado || Date.now() });
+    }
+    for (const e of await all("entries")) if (e.exemplo && !e.photos.some(Boolean)) {
+      await del("entries", e.id);
+    }
+  }
+  async function boot() {
+    await checkStore();
+    await migrate();
+    profiles = (await all("profiles")).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+    reports = await all("reports");
+    const pid = await getMeta("curProfile");
+    prof = profiles.find((p) => p.id === pid) || profiles[0] || null;
+    await pickReport(await getMeta("curReport"));
+  }
+  async function pickReport(rid) {
+    const rs = myReports();
+    cur = rs.find((r) => r.id === rid) || rs[0] || null;
+    if (prof && !cur) {
+      cur = __spreadProps(__spreadValues({ id: uid(), profileId: prof.id, medicao: "1" }, monthOf(today())), { criado: Date.now() });
+      await put("reports", cur);
+      reports.push(cur);
+    }
+    if (prof) setMeta("curProfile", prof.id);
+    if (cur) setMeta("curReport", cur.id);
+    await load();
+  }
+  const myReports = () => prof ? reports.filter((r) => r.profileId === prof.id).sort((a, b) => num(b.medicao) - num(a.medicao) || b.criado - a.criado) : [];
+  async function load() {
+    entries = cur ? (await all("entries")).filter((e) => e.reportId === cur.id).sort((a, b) => (a.data || "").localeCompare(b.data || "") || a.criado - b.criado) : [];
+    render2();
+  }
+  $("#list").addEventListener("click", async (ev) => {
+    if (ev.target.closest("[data-go=newprof]")) return openProf2(null);
+    const c = ev.target.closest(".card");
+    if (!c) return;
+    const e = entries.find((x) => x.id === c.dataset.id);
+    if (ev.target.closest("[data-edit]")) openEntry2(e);
+    if (ev.target.closest("[data-dup]")) openEntry2(__spreadProps(__spreadValues({}, e), { id: null, photos: [null, null, null] }));
+    const b = ev.target.closest("[data-del]");
+    if (b) {
+      if (!b.classList.contains("arm")) {
+        b.classList.add("arm");
+        b.textContent = "Confirmar?";
+        setTimeout(() => {
+          b.classList.remove("arm");
+          b.textContent = "Apagar";
+        }, 3e3);
+        return;
+      }
+      for (const p of e.photos) if (p) await del("photos", p);
+      await del("entries", e.id);
+      toast2("Endereço apagado");
+      load();
+    }
+  });
+  $("#list").addEventListener("change", (ev) => {
+    if (ev.target.dataset.go === "imp") importFile(ev.target);
+  });
+  $("#repSel").addEventListener("change", async (ev) => {
+    if (ev.target.value === "__new") {
+      ev.target.value = cur.id;
+      openRep2("new");
+      return;
+    }
+    await pickReport(ev.target.value);
+  });
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => hide2("#" + b.closest(".ov").id)));
+  document.querySelectorAll(".ov").forEach((o) => o.addEventListener("click", (ev) => {
+    if (ev.target === o) hide2("#" + o.id);
+  }));
+  $("#btnProf").onclick = () => {
+    renderProfs2();
+    show2("#ovProfs");
+  };
+  $("#plist").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-p]");
+    if (!b) return;
+    prof = profiles.find((p) => p.id === b.dataset.p);
+    hide2("#ovProfs");
+    await pickReport(null);
+    toast2("Perfil " + prof.nome);
+  });
+  $("#btnNewProf").onclick = () => {
+    hide2("#ovProfs");
+    openProf2(null);
+  };
+  $("#btnEditProf").onclick = () => {
+    hide2("#ovProfs");
+    openProf2(prof);
+  };
+  let profEditing = null;
+  $("#fProf").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const v = { nome: $("#pNome").value.trim(), obra: $("#pObra").value.trim() || $("#pNome").value.trim(), cliente: $("#pCli").value.trim(), empresa: $("#pEmp").value.trim(), resp: $("#pResp").value.trim(), fit: $("#pFit").value, area: $("#pArea").checked };
+    if (profiles.some((p) => p.nome === v.nome && p !== profEditing)) {
+      toast2("Já existe um perfil " + v.nome);
+      return;
+    }
+    if (profEditing) {
+      Object.assign(profEditing, v);
+      await put("profiles", profEditing);
+    } else {
+      prof = __spreadValues({ id: uid(), criado: Date.now() }, v);
+      await put("profiles", prof);
+      profiles.push(prof);
+    }
+    profiles.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+    hide2("#ovProf");
+    toast2("Perfil salvo");
+    await pickReport(profEditing ? cur == null ? void 0 : cur.id : null);
+  });
+  $("#btnDelProf").onclick = async (ev) => {
+    const b = ev.currentTarget;
+    if (!armBtn2(b, "Toque de novo para apagar tudo", "Apagar perfil e todas as medições")) return;
+    const p = profEditing;
+    for (const r of reports.filter((r2) => r2.profileId === p.id)) {
+      for (const e of (await all("entries")).filter((e2) => e2.reportId === r.id)) {
+        for (const ph of e.photos) if (ph) await del("photos", ph);
+        await del("entries", e.id);
+      }
+      await del("reports", r.id);
+    }
+    await del("profiles", p.id);
+    profiles = profiles.filter((x) => x !== p);
+    reports = reports.filter((r) => r.profileId !== p.id);
+    prof = profiles[0] || null;
+    hide2("#ovProf");
+    toast2("Perfil apagado");
+    await pickReport(null);
+  };
+  let editing = null, slots = [null, null, null], removed = [];
+  $("#addTr").onclick = () => trRow2();
+  const SL = ["1 · Antes", "2 · Durante", "3 · Concluído"];
+  async function drawSlots() {
+    var _a;
+    $("#slots").innerHTML = slots.map((s, i) => `<div class="slot${s ? " has" : ""}" data-i="${i}">${s ? `<button type="button" class="x" aria-label="Remover foto">×</button><span class="n">${i + 1}</span>` : SL[i]}<input type="file" accept="image/*" aria-label="Foto ${i + 1}"></div>`).join("");
+    for (const el of $("#slots").children) {
+      const s = slots[el.dataset.i];
+      if (!s) continue;
+      const u = s.blob ? (_a = s.url) != null ? _a : s.url = URL.createObjectURL(s.blob) : await photoUrl(s.id);
+      if (u) el.style.backgroundImage = `url("${u}")`;
+    }
+  }
+  $("#slots").addEventListener("click", (ev) => {
+    if (ev.target.closest(".x")) {
+      const i = +ev.target.closest(".slot").dataset.i;
+      if (slots[i] && !slots[i].blob) removed.push(slots[i].id);
+      slots[i] = null;
+      drawSlots();
+    }
+  });
+  $("#slots").addEventListener("change", async (ev) => {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const i = +ev.target.closest(".slot").dataset.i;
+    await setSlot(i, f);
+    drawSlots();
+  });
+  $("#multi").addEventListener("change", async (ev) => {
+    const fs = [...ev.target.files];
+    ev.target.value = "";
+    let i = 0;
+    for (const f of fs) {
+      while (i < 3 && slots[i]) i++;
+      if (i >= 3) {
+        toast2("Máximo de 3 fotos por endereço");
+        break;
+      }
+      await setSlot(i, f);
+    }
+    drawSlots();
+  });
+  async function setSlot(i, f) {
+    const box = $("#fEntry");
+    box.classList.add("busy");
+    try {
+      if (slots[i] && !slots[i].blob) removed.push(slots[i].id);
+      slots[i] = { id: uid(), blob: await processImage(f, prof.fit) };
+    } catch (e) {
+      toast2("Não foi possível ler essa imagem");
+    }
+    box.classList.remove("busy");
+  }
+  async function processImage(file, fit) {
+    const W = 1200, H = 900, u = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = u;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, W, H);
+      g.imageSmoothingQuality = "high";
+      const r = (fit === "contain" ? Math.min : Math.max)(W / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * r, h = img.naturalHeight * r;
+      g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(), "image/jpeg", 0.8));
+    } finally {
+      URL.revokeObjectURL(u);
+    }
+  }
+  $("#btnAdd").onclick = () => prof && cur ? openEntry2(null) : openProf2(null);
+  $("#fEntry").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const tr = [...$("#trechos").children].map((d) => ({ c: d.querySelector(".tc").value.trim(), l: d.querySelector(".tl").value.trim() })).filter((t) => t.c || t.l);
+    if (!tr.length) {
+      toast2("Informe comprimento e largura");
+      return;
+    }
+    try {
+      const photos = [];
+      for (const s of slots) {
+        if (s == null ? void 0 : s.blob) await put("photos", { id: s.id, blob: s.blob });
+        photos.push(s ? s.id : null);
+      }
+      for (const id of removed) await del("photos", id);
+      const o = { id: (editing == null ? void 0 : editing.id) || uid(), reportId: cur.id, criado: (editing == null ? void 0 : editing.criado) || Date.now(), data: $("#eData").value, os: $("#eOs").value.trim(), rua: $("#eRua").value.trim().toUpperCase(), numero: $("#eNum").value.trim(), bairro: $("#eBairro").value.trim(), trechos: tr, photos };
+      await put("entries", o);
+      hide2("#ovEntry");
+      toast2(editing ? "Alterações salvas" : "Endereço salvo");
+      load();
+    } catch (e) {
+      toast2("Erro ao salvar: memória do aparelho cheia?");
+    }
+  });
+  let repMode = "edit";
+  $("#btnEditRep").onclick = () => openRep2("edit");
+  $("#btnNewRep").onclick = () => {
+    hide2("#ovRep");
+    openRep2("new");
+  };
+  $("#fRep").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const v = { medicao: $("#rMed").value.trim(), inicio: $("#rIni").value, fim: $("#rFim").value };
+    if (repMode === "new") {
+      cur = __spreadValues({ id: uid(), profileId: prof.id, criado: Date.now() }, v);
+      reports.push(cur);
+    } else Object.assign(cur, v);
+    await put("reports", cur);
+    hide2("#ovRep");
+    toast2("Medição salva");
+    pickReport(cur.id);
+  });
+  $("#btnDelRep").onclick = async (ev) => {
+    const b = ev.currentTarget;
+    if (!armBtn2(b, `Apagar ${entries.length} endereços?`, "Apagar medição")) return;
+    for (const e of entries) {
+      for (const p of e.photos) if (p) await del("photos", p);
+      await del("entries", e.id);
+    }
+    await del("reports", cur.id);
+    reports = reports.filter((r) => r !== cur);
+    hide2("#ovRep");
+    toast2("Medição apagada");
+    pickReport(null);
+  };
+  $("#btnExp").onclick = async () => {
+    if (!prof) return openProf2(null);
+    const t = await getMeta("lastBackup");
+    $("#lastBak").textContent = t ? "Última cópia: " + new Date(t).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "Nenhuma cópia feita ainda. Faça ao terminar cada medição.";
+    show2("#ovExp");
+  };
+  const libs = {};
+  const fname = (ext) => `Relatorio_Fotografico_CC${prof.nome}_Medicao_${cur.medicao}.${ext}`.replace(/[^\w.\-]+/g, "_");
+  async function saveFile(name, blob) {
+    if (window.AndroidApp) return deliver(name, blob, "");
+    var _a, _b, _c;
+    let d = null;
+    try {
+      d = await ((_b = (_a = window.claude) == null ? void 0 : _a.use) == null ? void 0 : _b.call(_a, "downloads"));
+    } catch (e) {
+    }
+    if (d) {
+      try {
+        await d.save({ filename: name, data: blob });
+        toast2("Arquivo salvo: " + name);
+        return true;
+      } catch (e) {
+        toast2((e == null ? void 0 : e.code) === "declined" ? "Download cancelado" : (e == null ? void 0 : e.code) === "host_unavailable" ? "Este app não salva arquivos: abra o link no navegador" : "Não foi possível salvar o arquivo");
+        return false;
+      }
+    }
+    const f = new File([blob], name, { type: blob.type || "application/octet-stream" });
+    if (((_c = navigator.canShare) == null ? void 0 : _c.call(navigator, { files: [f] })) && matchMedia("(pointer:coarse)").matches) {
+      try {
+        await navigator.share({ files: [f], title: name });
+        return true;
+      } catch (e) {
+        if (e.name === "AbortError") return false;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 6e3);
+    toast2("Arquivo gerado: " + name);
+    return true;
+  }
+  async function withBusy(btn, fn) {
+    if (!entries.length) {
+      toast2("Adicione pelo menos um endereço");
+      return;
+    }
+    btn.classList.add("busy");
+    const lb = btn.querySelector("b"), t = lb.textContent;
+    lb.textContent = "Gerando…";
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+      toast2(e && e.message === "sem internet" ? "Não consegui carregar o gerador de Word/Excel. Confira a internet e se a pasta lib foi enviada ao GitHub." : "Erro ao gerar o arquivo: " + (e && e.message || e));
+    } finally {
+      btn.classList.remove("busy");
+      lb.textContent = t;
+    }
+  }
+  async function photoBytes(id) {
+    if (!id) return null;
+    const p = await get("photos", id);
+    return p ? new Uint8Array(await p.blob.arrayBuffer()) : null;
+  }
+  const cols = (area) => area ? [["EXECUÇÃO", 1150], ["O.S. ASF.", 1050], ["RUA", 2400], ["NÚMERO", 900], ["BAIRRO", 2e3], ["COMPR.", 850], ["LARG.", 850], ["ÁREA m²", 956]] : [["EXECUÇÃO", 1200], ["O.S. ASF.", 1100], ["RUA", 2850], ["NÚMERO", 950], ["BAIRRO", 2250], ["COMPR.", 875], ["LARG.", 981]];
+  const rowVals = (e, t, area) => {
+    const v = [dBR(e.data), e.os, e.rua, e.numero, e.bairro, f2(num(t.c)), f2(num(t.l))];
+    if (area) v.push(f2(num(t.c) * num(t.l)));
+    return v;
+  };
+  const obraTxt = () => `OBRA ${prof.obra || prof.nome}${prof.cliente ? " – " + prof.cliente : ""}`;
+  let lastOut = null;
+  const AND = window.AndroidApp || null;
+  function toAndroid(action, o) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onerror = () => rej(new Error("leitura"));
+      r.onload = () => {
+        try {
+          const b64 = String(r.result).split(",")[1] || "";
+          AND.begin(o.name, o.file.type || mimeOf(o.name));
+          for (let i = 0; i < b64.length; i += 262144) AND.chunk(b64.slice(i, i + 262144));
+          const out = action === "share" ? AND.share(o.text || "", o.title || o.name) : AND.save();
+          res(String(out));
+        } catch (e) {
+          rej(e);
+        }
+      };
+      r.readAsDataURL(o.blob);
+    });
+  }
+  window.__back = () => {
+    const ovs = [...document.querySelectorAll(".ov")].filter((o) => !o.hidden);
+    if (ovs.length) {
+      const c = ovs[ovs.length - 1].querySelector("[data-close]");
+      if (c) c.click(); else ovs[ovs.length - 1].hidden = true;
+      return true;
+    }
+    const bk = document.getElementById("bBack");
+    if (bk && bk.offsetParent) {
+      bk.click();
+      return true;
+    }
+    return false;
+  };
+  const mimeOf = (n) => /\.pdf$/i.test(n) ? "application/pdf" : /\.docx$/i.test(n) ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : /\.xlsx$/i.test(n) ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : /\.json$/i.test(n) ? "application/json" : "application/octet-stream";
+  function canShareFile(f) {
+    if (AND) return true;
+    try {
+      return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
+    } catch (e) {
+      return false;
+    }
+  }
+  async function shareOut() {
+    const o = lastOut;
+    if (!o) return false;
+    if (AND) {
+      const r = await toAndroid("share", o);
+      if (r !== "ok") throw new Error(r);
+      return true;
+    }
+    try {
+      await navigator.share({ files: [o.file], title: o.title, text: o.text });
+      toast2("Pronto! Arquivo enviado.");
+      return true;
+    } catch (e) {
+      if (e && e.name === "AbortError") return false;
+      throw e;
+    }
+  }
+  async function downloadOut() {
+    const o = lastOut;
+    if (!o) return false;
+    if (AND) {
+      const r = await toAndroid("save", o);
+      toast2(r === "ok" ? "Salvo em Downloads: " + o.name : "Não foi possível salvar: " + r, 4500);
+      return r === "ok";
+    }
+    let d = null;
+    try {
+      d = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    } catch (e) {
+    }
+    if (d) {
+      try {
+        await d.save({ filename: o.name, data: o.blob });
+        toast2("Arquivo salvo: " + o.name);
+        return true;
+      } catch (e) {
+        toast2(e && e.code === "declined" ? "Download cancelado" : "Não foi possível salvar o arquivo");
+        return false;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(o.blob);
+    a.download = o.name;
+    document.body.append(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 8e3);
+    toast2("Salvo em Downloads: " + o.name, 4500);
+    return true;
+  }
+  async function deliver(name, blob, text) {
+    const file = new File([blob], name, { type: mimeOf(name) });
+    lastOut = { file, blob, name, text: text || "", title: name.replace(/\.\w+$/, "").replace(/_/g, " ") };
+    const ok = canShareFile(file), isPdf = /\.pdf$/i.test(name);
+    $("#shName").textContent = name;
+    $("#shGo").hidden = !ok;
+    $("#shPdf").hidden = ok || isPdf;
+    $("#shTip").hidden = ok || !navigator.share || isPdf;
+    $("#shGo").querySelector("small").textContent = AND ? "WhatsApp, WhatsApp Business, e-mail, Drive… (PDF, Word ou Excel)" : "WhatsApp, WhatsApp Business, e-mail, Drive…";
+    hide2("#ovExp");
+    show2("#ovShare");
+    if (ok) {
+      try {
+        await shareOut();
+      } catch (e) {
+      }
+    } else if (!navigator.share && !AND) {
+      await downloadOut();
+    }
+    return true;
+  }
+  $("#shGo").addEventListener("click", () => shareOut().catch(() => toast2("Não foi possível abrir o compartilhamento. Use “Salvar no celular”.", 5e3)));
+  $("#shSave").addEventListener("click", () => downloadOut());
+  $("#shPdf").addEventListener("click", () => {
+    hide2("#ovShare");
+    show2("#ovExp");
+    $("#xPdf").click();
+  });
+  async function jsPDFlib() {
+    const m = await lib2("lib/jspdf.umd.min.js", "jspdf");
+    return m.jsPDF;
+  }
+  async function makePdf() {
+    const J = await jsPDFlib();
+    const doc = new J({ unit: "mm", format: "a4", compress: true });
+    const M = 15, W = 180, BOT = 280;
+    let y = M;
+    const area = prof.area !== false, C = cols(area), tw = C.reduce((a, c) => a + c[1], 0), cw = C.map((c) => c[1] * W / tw);
+    const newPage = () => {
+      doc.addPage();
+      y = M;
+    };
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text(`RELATÓRIO FOTOGRÁFICO – MEDIÇÃO ${cur.medicao}`, 105, y + 5, { align: "center" });
+    y += 13;
+    doc.setFontSize(10.5);
+    doc.text(obraTxt(), M, y);
+    doc.text(periodo(cur), M + W, y, { align: "right" });
+    y += 6;
+    const rowH = 6.5, pw = W / 3, ih = (pw - 3) * 3 / 4, phH = ih + 3;
+    doc.setLineWidth(0.2);
+    doc.setDrawColor(107, 119, 133);
+    const cellRow = (vals, bold) => {
+      let x = M;
+      doc.setFont("helvetica", bold ? "bold" : "normal");
+      doc.setFontSize(bold ? 7.5 : 8.5);
+      vals.forEach((v, i) => {
+        if (bold) {
+          doc.setFillColor(213, 220, 228);
+          doc.rect(x, y, cw[i], rowH, "FD");
+        } else doc.rect(x, y, cw[i], rowH);
+        const t = doc.splitTextToSize(String(v == null ? "" : v), cw[i] - 2)[0] || "";
+        doc.text(t, x + cw[i] / 2, y + rowH / 2 + 1.1, { align: "center" });
+        x += cw[i];
+      });
+      y += rowH;
+    };
+    let tot = 0;
+    for (const e of entries) {
+      const imgs = [];
+      for (const p of e.photos) {
+        const b = await photoBytes(p);
+        if (b) imgs.push(b);
+      }
+      const need = rowH * (1 + e.trechos.length) + (imgs.length ? 3 + phH * Math.ceil(imgs.length / 3) : 0);
+      if (y + Math.min(need, BOT - M) > BOT) newPage();
+      cellRow(C.map((c) => c[0]), true);
+      for (const t of e.trechos) {
+        tot += num(t.c) * num(t.l);
+        if (y + rowH > BOT) newPage();
+        cellRow(rowVals(e, t, area), false);
+      }
+      if (imgs.length) {
+        y += 3;
+        for (let i = 0; i < imgs.length; i += 3) {
+          if (y + phH > BOT) newPage();
+          const n = Math.min(3, imgs.length - i), x0 = M + (W - pw * n) / 2;
+          for (let k = 0; k < n; k++) {
+            const x = x0 + k * pw;
+            doc.rect(x, y, pw, phH);
+            doc.addImage(imgs[i + k], "JPEG", x + 1.5, y + 1.5, pw - 3, ih);
+          }
+          y += phH;
+        }
+      }
+      y += 8;
+    }
+    if (area) {
+      if (y + 8 > BOT) newPage();
+      const w2 = W * 2400 / 10206;
+      doc.setFillColor(213, 220, 228);
+      doc.rect(M, y, W - w2, 8, "FD");
+      doc.rect(M + W - w2, y, w2, 8, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.text(`TOTAL DA MEDIÇÃO ${cur.medicao} – ${entries.length} ${entries.length === 1 ? "endereço" : "endereços"}`, M + (W - w2) / 2, y + 5.3, { align: "center" });
+      doc.text(f2(tot) + " m²", M + W - w2 / 2, y + 5.3, { align: "center" });
+      y += 8;
+    }
+    if (prof.resp) {
+      if (y + 40 > BOT) newPage();
+      y += 25;
+      doc.setLineWidth(0.3);
+      doc.line(65, y, 145, y);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text(prof.resp, 105, y + 5, { align: "center" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(85, 85, 85);
+      doc.text("Responsável técnico", 105, y + 10, { align: "center" });
+    }
+    const np = doc.getNumberOfPages();
+    for (let i = 1; i <= np; i++) {
+      doc.setPage(i);
+      doc.setTextColor(119, 119, 119);
+      if (prof.empresa) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text(prof.empresa, M + W, 9, { align: "right" });
+      }
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(`Obra ${prof.obra || prof.nome} · Medição ${cur.medicao} · Página ${i} de ${np}`, 105, 290, { align: "center" });
+    }
+    return doc.output("blob");
+  }
+  const shareTxt = () => `Relatório fotográfico – ${obraTxt()} – Medição ${cur.medicao} (${periodo(cur)})`;
+  $("#xPdf").onclick = (ev) => withBusy(ev.currentTarget, async () => {
+    await deliver(fname("pdf"), await makePdf(), shareTxt());
+  });
+  $("#xDocx").onclick = (ev) => withBusy(ev.currentTarget, async () => {
+    const D = await lib2("lib/docx.umd.js", "docx");
+    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun, BorderStyle, ShadingType, VerticalAlign, Footer, Header, PageNumber, HeightRule } = D;
+    const area = prof.area !== false, C = cols(area), TW = 10206, F = "Arial";
+    const bd = { style: BorderStyle.SINGLE, size: 6, color: "6B7785" }, B = { top: bd, bottom: bd, left: bd, right: bd };
+    const TB = __spreadProps(__spreadValues({}, B), { insideHorizontal: bd, insideVertical: bd });
+    const nob = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, NB = { top: nob, bottom: nob, left: nob, right: nob, insideHorizontal: nob, insideVertical: nob };
+    const P = (text, o = {}) => {
+      var _a;
+      return new Paragraph({ alignment: (_a = o.al) != null ? _a : AlignmentType.CENTER, keepNext: o.kn, keepLines: o.kn, spacing: { before: o.sb || 0, after: o.sa || 0, line: o.line }, children: [new TextRun({ text: String(text != null ? text : ""), bold: o.b, size: o.sz || 18, font: F, color: o.c })] });
+    };
+    const cell = (text, w, o = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: B, verticalAlign: VerticalAlign.CENTER, margins: { top: 50, bottom: 50, left: 60, right: 60 }, shading: o.fill ? { type: ShadingType.CLEAR, color: "auto", fill: o.fill } : void 0, children: [P(text, { b: o.b, sz: o.sz, kn: o.kn })] });
+    const gap = (after, kn) => new Paragraph({ keepNext: kn, spacing: { before: 0, after, line: 240 }, children: [new TextRun({ text: "", size: 4, font: F })] });
+    const body = [];
+    body.push(P(`RELATÓRIO FOTOGRÁFICO – MEDIÇÃO ${cur.medicao}`, { b: true, sz: 28, sa: 200 }));
+    body.push(new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: [TW / 2, TW / 2], borders: NB, rows: [new TableRow({ children: [
+      new TableCell({ borders: NB, width: { size: TW / 2, type: WidthType.DXA }, children: [P(obraTxt(), { b: true, sz: 22, al: AlignmentType.LEFT })] }),
+      new TableCell({ borders: NB, width: { size: TW / 2, type: WidthType.DXA }, children: [P(periodo(cur), { b: true, sz: 22, al: AlignmentType.RIGHT })] })
+    ] })] }));
+    body.push(gap(240));
+    let tot = 0;
+    for (const e of entries) {
+      const rows = [new TableRow({ cantSplit: true, children: C.map(([h, w]) => cell(h, w, { b: true, fill: "D5DCE4", sz: 16, kn: true })) })];
+      for (const t of e.trechos) {
+        tot += num(t.c) * num(t.l);
+        rows.push(new TableRow({ cantSplit: true, children: rowVals(e, t, area).map((v, i) => cell(v, C[i][1], { sz: 18, kn: true })) }));
+      }
+      body.push(new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: C.map((c) => c[1]), borders: TB, rows }));
+      const imgs = [];
+      for (const p of e.photos) {
+        const b = await photoBytes(p);
+        if (b) imgs.push(b);
+      }
+      if (imgs.length) {
+        body.push(gap(120, true));
+        const pw = Math.floor(TW / 3), tw = pw * imgs.length;
+        body.push(new Table({ width: { size: tw, type: WidthType.DXA }, alignment: AlignmentType.CENTER, columnWidths: imgs.map(() => pw), borders: TB, rows: [new TableRow({ cantSplit: true, height: { value: 2600, rule: HeightRule.ATLEAST }, children: imgs.map((b) => new TableCell({ width: { size: pw, type: WidthType.DXA }, borders: B, verticalAlign: VerticalAlign.CENTER, margins: { top: 90, bottom: 90, left: 90, right: 90 }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: b, transformation: { width: 208, height: 156 } })] })] })) })] }));
+      }
+      body.push(gap(360));
+    }
+    if (area) body.push(new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: [TW - 2400, 2400], borders: TB, rows: [new TableRow({ children: [cell(`TOTAL DA MEDIÇÃO ${cur.medicao} – ${entries.length} ${entries.length === 1 ? "endereço" : "endereços"}`, TW - 2400, { b: true, fill: "D5DCE4" }), cell(f2(tot) + " m²", 2400, { b: true, fill: "D5DCE4" })] })] }));
+    if (prof.resp) {
+      body.push(P("", { sa: 900 }));
+      body.push(P("______________________________________"));
+      body.push(P(prof.resp, { b: true, sz: 20 }));
+      body.push(P("Responsável técnico", { sz: 18, c: "555555" }));
+    }
+    const doc = new Document({ creator: "Relatório Fotográfico", title: `Relatório Fotográfico – Medição ${cur.medicao}`, sections: [{
+      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850, header: 400, footer: 400 } } },
+      headers: prof.empresa ? { default: new Header({ children: [P(prof.empresa, { b: true, sz: 18, c: "555555", al: AlignmentType.RIGHT })] }) } : void 0,
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: F, size: 16, color: "777777", children: [`Obra ${prof.obra || prof.nome} · Medição ${cur.medicao} · Página `, PageNumber.CURRENT, " de ", PageNumber.TOTAL_PAGES] })] })] }) },
+      children: body
+    }] });
+    await deliver(fname("docx"), await Packer.toBlob(doc), shareTxt());
+  });
+  $("#xXlsx").onclick = (ev) => withBusy(ev.currentTarget, async () => {
+    const EX = await lib2("lib/exceljs.min.js", "ExcelJS");
+    const area = prof.area !== false, wb = new EX.Workbook();
+    wb.creator = "Relatório Fotográfico";
+    const ws = wb.addWorksheet("Relatório", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } }, views: [{ showGridLines: false }] });
+    const W = area ? [11, 10, 27, 9, 22, 9, 9, 10] : [11, 10, 30, 9, 25, 10, 10], N = W.length, last = String.fromCharCode(64 + N);
+    ws.columns = W.map((w) => ({ width: w }));
+    ws.headerFooter.oddFooter = `&C&8Obra ${prof.obra || prof.nome} · Medição ${cur.medicao} · Página &P de &N`;
+    const thin = { style: "thin", color: { argb: "FF6B7785" } }, BR = { top: thin, left: thin, bottom: thin, right: thin };
+    const hdFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD5DCE4" } };
+    ws.mergeCells(`A1:${last}1`);
+    Object.assign(ws.getCell("A1"), { value: `RELATÓRIO FOTOGRÁFICO – MEDIÇÃO ${cur.medicao}`, font: { name: "Arial", size: 14, bold: true }, alignment: { horizontal: "center", vertical: "middle" } });
+    ws.getRow(1).height = 28;
+    const mid = Math.ceil(N / 2);
+    ws.mergeCells(2, 1, 2, mid);
+    ws.mergeCells(2, mid + 1, 2, N);
+    Object.assign(ws.getCell(2, 1), { value: obraTxt(), font: { name: "Arial", size: 11, bold: true } });
+    Object.assign(ws.getCell(2, mid + 1), { value: periodo(cur), font: { name: "Arial", size: 11, bold: true }, alignment: { horizontal: "right" } });
+    ws.getRow(2).height = 22;
+    const px = W.map((w) => Math.floor(w * 7 + 5)), tot = px.reduce((a, b) => a + b, 0);
+    const anc = (x, row, off) => {
+      let i = 0;
+      while (i < px.length - 1 && x >= px[i]) {
+        x -= px[i];
+        i++;
+      }
+      return { nativeCol: i, nativeColOff: Math.round(x * 9525), nativeRow: row, nativeRowOff: Math.round(off * 9525) };
+    };
+    let r = 4, sum = 0, k3 = 0;
+    const res = [];
+    for (const e of entries) {
+      const hr = ws.getRow(r);
+      cols(area).forEach(([h], i) => {
+        const c = hr.getCell(i + 1);
+        c.value = h;
+        c.font = { name: "Arial", size: 9, bold: true };
+        c.fill = hdFill;
+        c.border = BR;
+        c.alignment = { horizontal: "center", vertical: "middle" };
+      });
+      hr.height = 18;
+      r++;
+      for (const t of e.trechos) {
+        const a = num(t.c) * num(t.l);
+        sum += a;
+        res.push([dBR(e.data), e.os, e.rua, e.numero, e.bairro, num(t.c), num(t.l), a]);
+        const vals = rowVals(e, t, area), dr = ws.getRow(r);
+        vals.forEach((v, i) => {
+          const c = dr.getCell(i + 1);
+          c.value = i >= 5 ? num(v) : v;
+          if (i >= 5) c.numFmt = "#,##0.00";
+          c.font = { name: "Arial", size: 10 };
+          c.border = BR;
+          c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        });
+        dr.height = vals.some((v, i) => String(v).length > W[i] * 0.9) ? 30 : 20;
+        r++;
+      }
+      const ids = [];
+      for (const p of e.photos) {
+        const b = p && await get("photos", p);
+        if (b) ids.push(b);
+      }
+      if (ids.length) {
+        ws.getRow(r).height = 8;
+        r++;
+        const pr = ws.getRow(r);
+        pr.height = 150;
+        const slot = tot / 3, iw = Math.min(slot - 16, 248), ih = iw * 3 / 4, x0 = (tot - slot * ids.length) / 2;
+        for (let k = 0; k < ids.length; k++) {
+          const id = wb.addImage({ buffer: await ids[k].blob.arrayBuffer(), extension: "jpeg" });
+          ws.addImage(id, { tl: anc(x0 + k * slot + (slot - iw) / 2, r - 1, (200 - ih) / 2), ext: { width: iw, height: ih }, editAs: "oneCell" });
+        }
+        for (let i = 1; i <= N; i++) pr.getCell(i).border = { top: thin, bottom: thin, left: i === 1 ? thin : void 0, right: i === N ? thin : void 0 };
+        r++;
+      }
+      if (++k3 % 3 === 0 && k3 < entries.length) ws.getRow(r - 1).addPageBreak();
+      r += 1;
+    }
+    if (area) {
+      ws.mergeCells(r, 1, r, N - 1);
+      const c = ws.getCell(r, 1);
+      c.value = `TOTAL DA MEDIÇÃO ${cur.medicao} – ${entries.length} endereços`;
+      const t = ws.getCell(r, N);
+      t.value = sum;
+      t.numFmt = '#,##0.00" m²"';
+      [c, t].forEach((x) => {
+        x.font = { name: "Arial", size: 10, bold: true };
+        x.fill = hdFill;
+        x.border = BR;
+        x.alignment = { horizontal: "center", vertical: "middle" };
+      });
+      ws.getRow(r).height = 22;
+      r += 2;
+    }
+    if (prof.resp) {
+      r += 2;
+      for (const [v, f] of [["_____________________________________", { name: "Arial" }], [prof.resp, { name: "Arial", bold: true }], ["Responsável técnico", { name: "Arial", size: 9, color: { argb: "FF555555" } }]]) {
+        ws.mergeCells(r, 2, r, N - 1);
+        Object.assign(ws.getCell(r, 2), { value: v, font: f, alignment: { horizontal: "center" } });
+        r++;
+      }
+    }
+    const rs = wb.addWorksheet("Resumo", { views: [{ state: "frozen", ySplit: 1 }] });
+    rs.columns = [["Execução", 11], ["O.S. Asf.", 11], ["Rua", 30], ["Número", 12], ["Bairro", 26], ["Compr. (m)", 11], ["Larg. (m)", 11], ["Área (m²)", 11]].map(([header, width]) => ({ header, width }));
+    rs.getRow(1).eachCell((c) => {
+      c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF35536C" } };
+      c.alignment = { horizontal: "center" };
+    });
+    res.forEach((v) => rs.addRow(v));
+    const n = res.length + 1;
+    rs.addRow(["TOTAL", "", "", "", "", "", "", { formula: `SUM(H2:H${n})`, result: sum }]).eachCell((c) => {
+      c.font = { bold: true };
+    });
+    for (let i = 2; i <= n + 1; i++) ["F", "G", "H"].forEach((k) => rs.getCell(k + i).numFmt = "#,##0.00");
+    rs.autoFilter = `A1:H${n}`;
+    const buf = await wb.xlsx.writeBuffer();
+    await deliver(fname("xlsx"), new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), shareTxt());
+  });
+  const b64 = (b) => new Promise((res) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.readAsDataURL(b);
+  });
+  $("#xBak").onclick = async (ev) => {
+    const btn = ev.currentTarget;
+    btn.classList.add("busy");
+    try {
+      const ph = [];
+      for (const p of await all("photos")) ph.push({ id: p.id, data: await b64(p.blob) });
+      const json = JSON.stringify({ app: "relatorio-fotografico", versao: 2, gerado: (/* @__PURE__ */ new Date()).toISOString(), profiles: await all("profiles"), reports: await all("reports"), entries: await all("entries"), photos: ph });
+      if (await saveFile(`Copia_Relatorio_Fotografico_${today()}.json`, new Blob([json], { type: "application/json" }))) setMeta("lastBackup", Date.now());
+    } finally {
+      btn.classList.remove("busy");
+    }
+  };
+  async function importFile(input) {
+    var _a;
+    const f = input.files[0];
+    input.value = "";
+    if (!f) return;
+    const pg = $("#prog"), bar = pg.firstElementChild;
+    pg.hidden = false;
+    bar.style.width = "5%";
+    toast2("Importando…");
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.app !== "relatorio-fotografico") throw 0;
+      let i = 0;
+      for (const p of d.photos || []) {
+        await put("photos", { id: p.id, blob: await (await fetch(p.data)).blob() });
+        bar.style.width = 5 + 90 * ++i / d.photos.length + "%";
+      }
+      for (const x of d.profiles || []) await put("profiles", x);
+      for (const x of d.reports || []) await put("reports", x);
+      for (const x of d.entries || []) await put("entries", x);
+      await migrate();
+      profiles = (await all("profiles")).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+      reports = await all("reports");
+      const firstRep = (_a = d.reports) == null ? void 0 : _a[0];
+      if (firstRep) {
+        const r = reports.find((x) => x.id === firstRep.id);
+        prof = profiles.find((p) => p.id === r.profileId);
+      } else prof = prof || profiles[0];
+      hide2("#ovExp");
+      await pickReport(firstRep == null ? void 0 : firstRep.id);
+      toast2(`Importado: ${(d.entries || []).length} endereços, ${(d.photos || []).length} fotos`);
+    } catch (e) {
+      console.error(e);
+      toast2("Arquivo de cópia inválido");
+    } finally {
+      pg.hidden = true;
+    }
+  }
+  $("#xRest").addEventListener("change", (ev) => importFile(ev.target));
+  window.addEventListener("error", (e) => fail2(e.message || "desconhecido"));
+  window.addEventListener("unhandledrejection", (e) => {
+    var _a;
+    return fail2(((_a = e.reason) == null ? void 0 : _a.message) || String(e.reason));
+  });
+  try {
+    render2();
+  } catch (e) {
+  }
+  boot().catch((e) => fail2((e == null ? void 0 : e.message) || String(e)));
+  if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.AndroidApp)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+</body>
+</html>

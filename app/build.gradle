@@ -1,0 +1,48 @@
+plugins {
+    id "com.android.application"
+}
+
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace "com.guilhermepoliveira.relatoriofotografico"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.guilhermepoliveira.relatoriofotografico"
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber
+        versionName "1." + runNumber
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("release.jks")
+            storePassword System.getenv("KEYSTORE_PASS")
+            keyAlias "relatorio"
+            keyPassword System.getenv("KEYSTORE_PASS")
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        noCompress += ["js", "html", "json"]
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.11.0"
+    implementation "androidx.core:core:1.13.1"
+}
