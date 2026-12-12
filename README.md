@@ -31,3 +31,7 @@ A cada envio (push) para a branch `main`, o GitHub Actions compila o APK assinad
 
 A chave de assinatura é `app/release.jks` e a senha dela fica só no segredo **KEYSTORE_PASS**
 (Settings › Secrets and variables › Actions). **Não apague nem troque a chave**, senão os celulares não aceitam a atualização.
+
+## Autor
+
+Desenvolvido por **[guilhermepoliveira](https://github.com/guilhermepoliveira)**.
